@@ -147,26 +147,17 @@
             <div class="bg-white p-8 rounded-2xl shadow-xl border border-stone-200">
                 <h2 class="text-2xl font-bold text-stone-800">Welcome, <span id="student-name-display"></span>!</h2>
                 <p class="text-stone-500 mb-6">Your Aadhar has been successfully verified. Now, let's find you an internship.</p>
-                
                 <div class="bg-stone-50 p-6 rounded-lg border border-stone-200 text-center">
                     <h3 class="font-semibold text-lg mb-2">Upload Your Resume</h3>
-                    <p class="text-sm text-stone-600 mb-4">Upload your resume (PDF) to get personalized internship matches.</p>
-                    <input type="file" id="resume-upload" class="hidden" accept=".pdf">
-                    <button id="upload-btn" class="btn-secondary">Choose File</button>
-                    <p id="file-name" class="text-sm text-stone-500 mt-2 h-5"></p>
-                    <button id="find-internships-btn" class="btn-primary mt-4 hidden">Find My Internships</button>
+                    <p class="text-sm text-stone-600 mb-4">Upload your resume (PDF or DOCX) to get personalized internship matches.</p>
+                    <input type="file" id="resumeInput" accept=".pdf,.docx" class="mb-2">
+                    <button id="analyzeResumeBtn" class="btn-primary mt-2">Upload & Analyze</button>
+                    <div id="analysisResult" class="mt-4"></div>
+                    <div class="recommendations mt-6" id="recommendations"></div>
                 </div>
-
                 <div id="ai-explanation" class="mt-8 p-6 bg-teal-50 rounded-lg border border-teal-200">
-                    <h4 class="font-semibold text-lg text-teal-800 mb-2">A Note on Matching AI</h4>
-                    <p class="text-sm text-teal-700">In this prototype, the matching is based on the Department you entered. In a full-scale application, a Python backend would use algorithms like **Gale-Shapley** to find stable pairings between students and companies, **Hungarian** for optimal assignment, and **FA*IR** to ensure fairness and prevent bias. This powerful backend would analyze your resume's keywords and skills to find a precise match. The current department-based search is a simple stand-in to demonstrate the final output.</p>
-                </div>
-                
-                <div id="internship-results" class="mt-8 hidden">
-                    <h3 class="font-semibold text-xl mb-4">Recommended Internships For You</h3>
-                    <div id="internship-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        <!-- Internship cards will be injected here -->
-                    </div>
+                    <h4 class="font-semibold text-lg text-teal-800 mb-2">How Matching Works</h4>
+                    <p class="text-sm text-teal-700">Your resume is analyzed in the browser. We extract your skills and match them to internships that best fit your profile. No data is sent to a server. This is a demo of client-side AI-powered matching.</p>
                 </div>
             </div>
         </div>
@@ -184,6 +175,8 @@
     </div>
 
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.0.0/mammoth.browser.min.js"></script>
     <script>
         // Verhoeff algorithm for Aadhaar validation
         const verhoeffTableD = [
@@ -246,29 +239,29 @@
         const startBtn = document.getElementById('start-btn');
         const studentForm = document.getElementById('student-form');
         const studentNameDisplay = document.getElementById('student-name-display');
-        const uploadBtn = document.getElementById('upload-btn');
-        const resumeUpload = document.getElementById('resume-upload');
-        const fileNameDisplay = document.getElementById('file-name');
-        const findInternshipsBtn = document.getElementById('find-internships-btn');
-        const internshipResults = document.getElementById('internship-results');
-        const internshipList = document.getElementById('internship-list');
+    // Resume analysis elements
+    const resumeInput = document.getElementById('resumeInput');
+    const analyzeResumeBtn = document.getElementById('analyzeResumeBtn');
+    const analysisResult = document.getElementById('analysisResult');
+    const recommendationsDiv = document.getElementById('recommendations');
         const internshipModal = document.getElementById('internship-modal');
         const modalContentInner = document.getElementById('modal-content-inner');
         const closeModalBtn = document.getElementById('close-modal-btn');
         
         let studentData = {};
 
-        const mockInternships = [
-            { id: 1, title: "AI/ML Developer Intern", department: "Computer Science", company: "TechNova Solutions", description: "Work on cutting-edge machine learning models, analyze large datasets, and contribute to our flagship AI product. You will learn about model deployment and optimization.", outcomes: ["Develop and train neural networks.", "Gain experience with TensorFlow and PyTorch.", "Contribute to a production-level AI system."], potentialRecruiters: ["Google", "Microsoft", "Amazon AI", "NVIDIA", "Intel"] },
-            { id: 2, title: "Data Analyst Intern", department: "Data Science", company: "Data Insights Co.", description: "Join our analytics team to process and interpret complex data sets. You will create dashboards and visualizations to help drive business decisions.", outcomes: ["Master SQL and data warehousing.", "Build interactive dashboards in Tableau.", "Present findings to key stakeholders."], potentialRecruiters: ["Deloitte", "Accenture", "JP Morgan", "McKinsey", "Boston Consulting Group"] },
-            { id: 3, title: "Full-Stack Web Developer Intern", department: "Computer Science", company: "WebWeavers Inc.", description: "Be part of a dynamic team building responsive web applications. You'll work with both frontend (React) and backend (Node.js) technologies.", outcomes: ["Build and deploy a full-stack web feature.", "Learn agile development methodologies.", "Gain proficiency in modern JavaScript frameworks."], potentialRecruiters: ["Meta", "Salesforce", "Atlassian", "Adobe", "Stripe"] },
-            { id: 4, title: "Cybersecurity Analyst Intern", department: "Cybersecurity", company: "SecureNet Corp.", description: "Help protect our digital assets by monitoring for security threats, analyzing vulnerabilities, and participating in incident response.", outcomes: ["Conduct vulnerability assessments.", "Learn to use SIEM tools.", "Understand corporate security policies."], potentialRecruiters: ["Palo Alto Networks", "CrowdStrike", "Mandiant", "Cisco", "Fortinet"] },
-            { id: 5, title: "Cloud Engineering Intern", department: "Information Technology", company: "CloudScape Services", description: "Work with our cloud infrastructure team on AWS and Azure. You will help automate deployments, manage services, and ensure system reliability.", outcomes: ["Gain hands-on experience with AWS/Azure.", "Learn Infrastructure as Code (Terraform).", "Contribute to CI/CD pipelines."], potentialRecruiters: ["Oracle Cloud", "IBM Cloud", "DigitalOcean", "VMware", "Nutanix"] },
-            { id: 6, title: "Marketing Analytics Intern", department: "Marketing", company: "GrowthLeap Agency", description: "Analyze marketing campaign data to measure performance and identify trends. You will work with Google Analytics, social media data, and CRM information.", outcomes: ["Measure ROI of marketing campaigns.", "Perform customer segmentation analysis.", "Create reports for the marketing team."], potentialRecruiters: ["HubSpot", "Procter & Gamble", "Unilever", "L'Oréal", "Coca-Cola"] },
-            { id: 7, title: "Mechanical Engineering Intern", department: "Mechanical Engineering", company: "Precision Dynamics", description: "Assist in the design and testing of new mechanical systems. You will work with CAD software and participate in prototype builds.", outcomes: ["Develop proficiency in SolidWorks.", "Learn about material science and stress analysis.", "Participate in hands-on prototype assembly."], potentialRecruiters: ["Ford", "Tesla", "General Electric", "Lockheed Martin", "Boeing"] },
-            { id: 8, title: "Civil Engineering Intern", department: "Civil Engineering", company: "Urban Builders Group", description: "Support project managers on large-scale infrastructure projects. You'll gain experience in site planning, structural analysis, and construction management.", outcomes: ["Contribute to blueprints and structural designs.", "Learn about project bidding and logistics.", "Gain on-site construction experience."], potentialRecruiters: ["L&T Construction", "Tata Projects", "GMR Group", "HCC", "DLF"] },
-            { id: 9, title: "Biotechnology Research Intern", department: "Biotechnology", company: "BioGen Lab", description: "Work alongside senior scientists on gene sequencing and protein synthesis research. You'll assist with lab experiments and data collection.", outcomes: ["Master lab safety protocols.", "Perform DNA sequencing.", "Analyze and report on experimental data."], potentialRecruiters: ["Biocon", "Gilead Sciences", "Novartis", "Pfizer", "Merck"] },
-            { id: 10, title: "Electrical Engineering Intern", department: "Electrical Engineering", company: "Electro-Power Systems", description: "Assist in the design and development of power systems and circuits. You will use simulation software and work on lab testing.", outcomes: ["Simulate circuit designs in SPICE.", "Learn about power distribution networks.", "Participate in component testing and validation."], potentialRecruiters: ["Siemens", "ABB", "Schneider Electric", "Honeywell", "Crompton"] }
+        // Custom internship list for skill-based matching
+        const internships = [
+            { title: "Software Engineering Intern", skills: ["javascript", "python", "java", "git", "algorithms"] },
+            { title: "Data Analyst Intern", skills: ["excel", "sql", "python", "statistics", "data visualization"] },
+            { title: "Cybersecurity Intern", skills: ["cybersecurity", "networking", "linux", "firewalls", "risk assessment"] },
+            { title: "Cloud Computing Intern", skills: ["aws", "azure", "cloud", "docker", "kubernetes"] },
+            { title: "Business Analyst Intern", skills: ["business analysis", "requirements", "communication", "documentation", "process modeling"] },
+            { title: "Mobile App Developer Intern", skills: ["flutter", "react native", "android", "ios", "mobile development"] },
+            { title: "Game Development Intern", skills: ["unity", "c#", "game design", "3d modeling", "animation"] },
+            { title: "AI/ML Research Intern", skills: ["machine learning", "deep learning", "python", "tensorflow", "research"] },
+            { title: "Content Writing Intern", skills: ["writing", "editing", "seo", "content creation", "research"] },
+            { title: "HR Intern", skills: ["recruitment", "hr", "communication", "onboarding", "employee relations"] },
         ];
 
         function showPage(pageId) {
@@ -332,41 +325,88 @@
             }, 2500);
         });
 
-        uploadBtn.addEventListener('click', () => {
-            resumeUpload.click();
-        });
 
-        resumeUpload.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                const file = e.target.files[0];
-                fileNameDisplay.textContent = file.name;
-                findInternshipsBtn.classList.remove('hidden');
+        // Resume analysis logic
+        analyzeResumeBtn.addEventListener('click', () => {
+            const file = resumeInput.files[0];
+            if (!file) {
+                analysisResult.innerHTML = '<span class="text-red-600">Please select a resume file.</span>';
+                recommendationsDiv.innerHTML = '';
+                return;
+            }
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (ext === 'pdf') {
+                parsePDF(file);
+            } else if (ext === 'docx') {
+                parseDOCX(file);
+            } else {
+                analysisResult.innerHTML = '<span class="text-red-600">Only PDF and DOCX files are supported.</span>';
+                recommendationsDiv.innerHTML = '';
             }
         });
 
-        findInternshipsBtn.addEventListener('click', () => {
-            internshipList.innerHTML = '';
-            
-            const filteredInternships = mockInternships.filter(internship => 
-                studentData.department.toLowerCase().includes(internship.department.split(' ')[0].toLowerCase()) ||
-                internship.department.toLowerCase().includes(studentData.department.split(' ')[0].toLowerCase())
-            );
+        function parsePDF(file) {
+            const reader = new FileReader();
+            reader.onload = function() {
+                const typedarray = new Uint8Array(this.result);
+                pdfjsLib.getDocument(typedarray).promise.then(function(pdf) {
+                    let textPromises = [];
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        textPromises.push(pdf.getPage(i).then(page => page.getTextContent()));
+                    }
+                    Promise.all(textPromises).then(pages => {
+                        let fullText = pages.map(page => page.items.map(item => item.str).join(' ')).join(' ');
+                        analyzeResumeText(fullText);
+                    });
+                });
+            };
+            reader.readAsArrayBuffer(file);
+        }
 
-            const internshipsToDisplay = filteredInternships.length > 0 ? filteredInternships : mockInternships.slice(0, 3);
+        function parseDOCX(file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                mammoth.extractRawText({arrayBuffer: event.target.result})
+                    .then(result => {
+                        analyzeResumeText(result.value);
+                    });
+            };
+            reader.readAsArrayBuffer(file);
+        }
 
-            internshipsToDisplay.forEach(internship => {
-                const card = document.createElement('div');
-                card.className = 'border border-stone-200 p-4 rounded-lg hover:shadow-md hover:border-teal-300 transition-all duration-200 cursor-pointer';
-                card.innerHTML = `
-                    <h4 class="font-bold text-lg text-stone-800">${internship.title}</h4>
-                    <p class="text-sm text-stone-500">${internship.company}</p>
-                `;
-                card.addEventListener('click', () => openModal(internship));
-                internshipList.appendChild(card);
-            });
-            
-            internshipResults.classList.remove('hidden');
-        });
+        function analyzeResumeText(text) {
+            // Extract keywords (simple approach: split and filter)
+            const words = text.toLowerCase().match(/\b\w+\b/g) || [];
+            const uniqueWords = Array.from(new Set(words));
+            // Show extracted skills/keywords
+            analysisResult.innerHTML =
+                '<b>Resume Analyzed!</b><br>' +
+                '<b>Extracted Skills/Keywords:</b> <span style="color: #0074d9">' +
+                uniqueWords.slice(0, 30).join(', ') +
+                (uniqueWords.length > 30 ? ', ...' : '') +
+                '</span>';
+            // Find matching internships
+            const recommendations = internships.map(internship => {
+                const matchedSkills = internship.skills.filter(skill => uniqueWords.includes(skill));
+                return { ...internship, matchCount: matchedSkills.length, matchedSkills };
+            }).filter(i => i.matchCount > 0)
+              .sort((a, b) => b.matchCount - a.matchCount);
+            showRecommendations(recommendations);
+        }
+
+        function showRecommendations(recommendations) {
+            if (recommendations.length === 0) {
+                recommendationsDiv.innerHTML = '<p class="text-red-600">No matching internships found. Try updating your resume with more relevant skills.</p>';
+                return;
+            }
+            recommendationsDiv.innerHTML = '<h3 class="font-semibold text-xl mb-4">Recommended Internships For You</h3>' +
+                recommendations.map(r =>
+                    `<div class="internship bg-stone-100 p-4 rounded-lg mb-3">
+                        <b>${r.title}</b><br>
+                        <small>Matched Skills: ${r.matchedSkills.join(', ')}</small>
+                    </div>`
+                ).join('');
+        }
 
         closeModalBtn.addEventListener('click', closeModal);
         internshipModal.addEventListener('click', (e) => {
