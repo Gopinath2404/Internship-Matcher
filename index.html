@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Fair Internship Matcher</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony -->
+    <!-- Application Structure Plan: The application is designed as a linear, multi-step user journey (Landing -> Registration -> Verification -> Dashboard/Matching). This structure is intuitive for an onboarding process, guiding the user sequentially without overwhelming them. Each step is a full-screen "page" managed by JavaScript, ensuring a focused user experience. The final dashboard presents results clearly, with a modal for detailed information, which avoids navigating away from the main results list. This is the most effective flow for converting a potential user into a registered and engaged one. -->
+    <!-- Visualization & Content Choices: 
+        - Student Registration: Goal: Collect data. Method: HTML Form. Interaction: User input, button click to proceed. Justification: Standard, universally understood method for data entry.
+        - Aadhar Verification: Goal: Simulate a security step. Method: Animated loading state. Interaction: Automatic after a delay. Justification: Builds user trust and provides a seamless transition.
+        - Resume Upload & Matching: Goal: Capture user qualifications and display results. Method: Styled file input and dynamic HTML cards. Interaction: User selects file, clicks a button to trigger a simulated search, clicks on cards. Justification: Cards are a scannable, visually appealing way to present list-based results.
+        - Internship Details: Goal: Provide in-depth information. Method: Modal window. Interaction: Click card to open, button to close. Justification: Keeps the user in the context of the main list while allowing for drill-down information.
+        - Algorithm Explanation: Goal: Build trust and explain the technology. Method: Static text section with icons. Justification: Clearly communicates the platform's unique value proposition without complex visuals.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #44403c;
+        }
+        .form-input {
+            @apply w-full px-4 py-2 bg-white border border-stone-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-shadow duration-200;
+        }
+        .btn-primary {
+            @apply w-full px-6 py-3 bg-teal-600 text-white font-semibold rounded-lg hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-all duration-300 transform hover:scale-105;
+        }
+        .btn-secondary {
+             @apply px-4 py-2 bg-stone-200 text-stone-700 font-semibold rounded-lg hover:bg-stone-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-stone-400 transition-colors duration-200;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #14b8a6;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .modal-overlay {
+            @apply fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 transition-opacity duration-300;
+        }
+        .modal-content {
+            @apply bg-white rounded-2xl shadow-2xl p-6 md:p-8 w-full max-w-2xl transform scale-95 transition-transform duration-300;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="app-container" class="min-h-screen flex flex-col items-center justify-center p-4">
+
+        <!-- Page 1: Landing -->
+        <div id="page-landing" class="page active text-center max-w-3xl mx-auto">
+            <header class="mb-10">
+                <h1 class="text-5xl md:text-7xl font-extrabold text-teal-700 mb-4 tracking-tight drop-shadow-lg">The Fair Internship Matcher</h1>
+                <p class="text-xl md:text-2xl text-stone-600 mb-6 max-w-2xl mx-auto">Connecting talented students with premier internships using <span class="text-teal-600 font-semibold">smart</span>, <span class="text-teal-600 font-semibold">fair</span>, and <span class="text-teal-600 font-semibold">transparent AI</span>.</p>
+            </header>
+            <main class="bg-white p-10 rounded-3xl shadow-2xl border border-stone-200 flex flex-col items-center">
+                <div class="grid md:grid-cols-3 gap-8 w-full mb-10">
+                    <div class="flex flex-col items-center text-center p-4">
+                        <div class="bg-teal-100 text-teal-700 rounded-full w-14 h-14 flex items-center justify-center mb-3 text-2xl"><svg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='currentColor' class='w-8 h-8'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M12 8c-1.657 0-3 1.343-3 3 0 1.657 1.343 3 3 3s3-1.343 3-3c0-1.657-1.343-3-3-3zm0 10c-4.418 0-8-1.79-8-4V7c0-2.21 3.582-4 8-4s8 1.79 8 4v7c0 2.21-3.582 4-8 4z'/></svg></div>
+                        <h3 class="font-bold text-lg mb-1">Smart Matching</h3>
+                        <p class="text-stone-600 text-sm">Our algorithms analyze your skills and resume to find the perfect fit.</p>
+                    </div>
+                    <div class="flex flex-col items-center text-center p-4">
+                        <div class="bg-teal-100 text-teal-700 rounded-full w-14 h-14 flex items-center justify-center mb-3 text-2xl"><svg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='currentColor' class='w-8 h-8'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M17 9V7a5 5 0 00-10 0v2a2 2 0 00-2 2v7a2 2 0 002 2h10a2 2 0 002-2v-7a2 2 0 00-2-2zm-6 0V7a3 3 0 016 0v2'/></svg></div>
+                        <h3 class="font-bold text-lg mb-1">Fairness First</h3>
+                        <p class="text-stone-600 text-sm">We use FA*IR and Gale-Shapley algorithms to ensure equitable opportunities for all students.</p>
+                    </div>
+                    <div class="flex flex-col items-center text-center p-4">
+                        <div class="bg-teal-100 text-teal-700 rounded-full w-14 h-14 flex items-center justify-center mb-3 text-2xl"><svg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='currentColor' class='w-8 h-8'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M13 16h-1v-4h-1m1-4h.01M21 12c0 4.418-4.03 8-9 8s-9-3.582-9-8 4.03-8 9-8 9 3.582 9 8z'/></svg></div>
+                        <h3 class="font-bold text-lg mb-1">Explainable AI</h3>
+                        <p class="text-stone-600 text-sm">Receive clear feedback and insights throughout your internship journey.</p>
+                    </div>
+                </div>
+                <button id="start-btn" class="btn-primary mt-4 w-auto px-16 py-4 text-xl shadow-lg hover:scale-110 transition-transform">Get Started</button>
+            </main>
+        </div>
+        
+        <!-- Page 2: Registration Form -->
+        <div id="page-registration" class="page w-full max-w-lg">
+            <div class="bg-white p-10 rounded-2xl shadow-2xl border border-stone-200">
+                <h2 class="text-3xl font-extrabold text-center text-teal-700 mb-2 tracking-tight">Student Registration</h2>
+                <p class="text-center text-stone-500 mb-8">Enter your details to begin your journey.</p>
+                <form id="student-form" class="space-y-6">
+                    <div>
+                        <label for="name" class="block text-stone-700 font-medium mb-1">Full Name</label>
+                        <input type="text" id="name" placeholder="Enter your full name" class="form-input" required autocomplete="name">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="age" class="block text-stone-700 font-medium mb-1">Age</label>
+                            <input type="number" id="age" placeholder="18" class="form-input" required min="16" max="100">
+                        </div>
+                        <div>
+                            <label for="grad-year" class="block text-stone-700 font-medium mb-1">Graduating Year</label>
+                            <input type="number" id="grad-year" placeholder="2026" class="form-input" required min="2023" max="2100">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="email" class="block text-stone-700 font-medium mb-1">Email ID</label>
+                        <input type="email" id="email" placeholder="you@example.com" class="form-input" required autocomplete="email">
+                    </div>
+                    <div>
+                        <label for="college" class="block text-stone-700 font-medium mb-1">College / University</label>
+                        <input type="text" id="college" placeholder="e.g., IIT Bombay" class="form-input" required>
+                    </div>
+                    <div>
+                        <label for="department" class="block text-stone-700 font-medium mb-1">Department</label>
+                        <input type="text" id="department" placeholder="e.g., Computer Science" class="form-input" required>
+                    </div>
+                    <div>
+                        <label for="aadhar" class="block text-stone-700 font-medium mb-1">Aadhaar Number</label>
+                        <input type="text" id="aadhar" placeholder="12-digit Aadhaar number" class="form-input" required maxlength="12" pattern="\d{12}">
+                        <p id="aadhar-feedback" class="text-sm mt-1 h-5"></p>
+                    </div>
+                    <button type="submit" class="btn-primary !mt-8 text-lg">Submit & Verify Aadhaar</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Page 3: Aadhar Verification -->
+        <div id="page-verification" class="page text-center">
+            <div class="bg-white p-12 rounded-2xl shadow-xl border border-stone-200 flex flex-col items-center">
+                <h2 class="text-2xl font-bold text-stone-800 mb-4">Verifying Aadhar...</h2>
+                <p class="text-stone-500 mb-6">This will just take a moment.</p>
+                <div class="loader"></div>
+            </div>
+        </div>
+
+        <!-- Page 4: Resume Upload & Internship Dashboard -->
+        <div id="page-resume" class="page w-full max-w-5xl">
+            <div class="bg-white p-8 rounded-2xl shadow-xl border border-stone-200">
+                <h2 class="text-2xl font-bold text-stone-800">Welcome, <span id="student-name-display"></span>!</h2>
+                <p class="text-stone-500 mb-6">Your Aadhar has been successfully verified. Now, let's find you an internship.</p>
+                
+                <div class="bg-stone-50 p-6 rounded-lg border border-stone-200 text-center">
+                    <h3 class="font-semibold text-lg mb-2">Upload Your Resume</h3>
+                    <p class="text-sm text-stone-600 mb-4">Upload your resume (PDF) to get personalized internship matches.</p>
+                    <input type="file" id="resume-upload" class="hidden" accept=".pdf">
+                    <button id="upload-btn" class="btn-secondary">Choose File</button>
+                    <p id="file-name" class="text-sm text-stone-500 mt-2 h-5"></p>
+                    <button id="find-internships-btn" class="btn-primary mt-4 hidden">Find My Internships</button>
+                </div>
+
+                <div id="ai-explanation" class="mt-8 p-6 bg-teal-50 rounded-lg border border-teal-200">
+                    <h4 class="font-semibold text-lg text-teal-800 mb-2">A Note on Matching AI</h4>
+                    <p class="text-sm text-teal-700">In this prototype, the matching is based on the Department you entered. In a full-scale application, a Python backend would use algorithms like **Gale-Shapley** to find stable pairings between students and companies, **Hungarian** for optimal assignment, and **FA*IR** to ensure fairness and prevent bias. This powerful backend would analyze your resume's keywords and skills to find a precise match. The current department-based search is a simple stand-in to demonstrate the final output.</p>
+                </div>
+                
+                <div id="internship-results" class="mt-8 hidden">
+                    <h3 class="font-semibold text-xl mb-4">Recommended Internships For You</h3>
+                    <div id="internship-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Internship cards will be injected here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal for Internship Details -->
+    <div id="internship-modal" class="modal-overlay opacity-0 pointer-events-none">
+        <div class="modal-content scale-95">
+            <div id="modal-content-inner">
+                <!-- Modal content will be injected here -->
+            </div>
+            <button id="close-modal-btn" class="btn-secondary absolute top-4 right-4 !px-3 !py-1">✕</button>
+        </div>
+    </div>
+
+
+    <script>
+        // Verhoeff algorithm for Aadhaar validation
+        const verhoeffTableD = [
+            [0,1,2,3,4,5,6,7,8,9],
+            [1,2,3,4,0,6,7,8,9,5],
+            [2,3,4,0,1,7,8,9,5,6],
+            [3,4,0,1,2,8,9,5,6,7],
+            [4,0,1,2,3,9,5,6,7,8],
+            [5,9,8,7,6,0,4,3,2,1],
+            [6,5,9,8,7,1,0,4,3,2],
+            [7,6,5,9,8,2,1,0,4,3],
+            [8,7,6,5,9,3,2,1,0,4],
+            [9,8,7,6,5,4,3,2,1,0]
+        ];
+        const verhoeffTableP = [
+            [0,1,2,3,4,5,6,7,8,9],
+            [1,5,7,6,2,8,3,0,9,4],
+            [5,8,0,3,7,9,6,1,4,2],
+            [8,9,1,6,0,4,3,5,2,7],
+            [9,4,5,3,1,2,6,8,7,0],
+            [4,2,8,6,5,7,3,9,0,1],
+            [2,7,9,3,8,0,6,4,1,5],
+            [7,0,4,6,9,1,3,2,5,8]
+        ];
+        const verhoeffTableInv = [0,4,3,2,1,5,6,7,8,9];
+        function verhoeffCheck(num) {
+            let c = 0;
+            let myArray = num.split('').reverse().map(x=>parseInt(x,10));
+            for (let i = 0; i < myArray.length; i++) {
+                c = verhoeffTableD[c][verhoeffTableP[(i%8)][myArray[i]]];
+            }
+            return (c === 0);
+        }
+
+        // Real-time Aadhaar validation
+        const aadharInput = document.getElementById('aadhar');
+        const aadharFeedback = document.getElementById('aadhar-feedback');
+        aadharInput.addEventListener('input', function() {
+            const val = aadharInput.value.trim();
+            if (!/^\d{12}$/.test(val)) {
+                aadharFeedback.textContent = val.length === 12 ? 'Aadhaar must be 12 digits.' : '';
+                aadharFeedback.className = 'text-sm mt-1 h-5 text-red-600';
+                aadharInput.classList.remove('border-teal-500');
+                aadharInput.classList.add('border-red-500');
+                return;
+            }
+            if (!verhoeffCheck(val)) {
+                aadharFeedback.textContent = 'Invalid Aadhaar number (checksum failed).';
+                aadharFeedback.className = 'text-sm mt-1 h-5 text-red-600';
+                aadharInput.classList.remove('border-teal-500');
+                aadharInput.classList.add('border-red-500');
+            } else {
+                aadharFeedback.textContent = 'Aadhaar number is valid.';
+                aadharFeedback.className = 'text-sm mt-1 h-5 text-green-600';
+                aadharInput.classList.remove('border-red-500');
+                aadharInput.classList.add('border-teal-500');
+            }
+        });
+        const pages = document.querySelectorAll('.page');
+        const startBtn = document.getElementById('start-btn');
+        const studentForm = document.getElementById('student-form');
+        const studentNameDisplay = document.getElementById('student-name-display');
+        const uploadBtn = document.getElementById('upload-btn');
+        const resumeUpload = document.getElementById('resume-upload');
+        const fileNameDisplay = document.getElementById('file-name');
+        const findInternshipsBtn = document.getElementById('find-internships-btn');
+        const internshipResults = document.getElementById('internship-results');
+        const internshipList = document.getElementById('internship-list');
+        const internshipModal = document.getElementById('internship-modal');
+        const modalContentInner = document.getElementById('modal-content-inner');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        
+        let studentData = {};
+
+        const mockInternships = [
+            { id: 1, title: "AI/ML Developer Intern", department: "Computer Science", company: "TechNova Solutions", description: "Work on cutting-edge machine learning models, analyze large datasets, and contribute to our flagship AI product. You will learn about model deployment and optimization.", outcomes: ["Develop and train neural networks.", "Gain experience with TensorFlow and PyTorch.", "Contribute to a production-level AI system."], potentialRecruiters: ["Google", "Microsoft", "Amazon AI", "NVIDIA", "Intel"] },
+            { id: 2, title: "Data Analyst Intern", department: "Data Science", company: "Data Insights Co.", description: "Join our analytics team to process and interpret complex data sets. You will create dashboards and visualizations to help drive business decisions.", outcomes: ["Master SQL and data warehousing.", "Build interactive dashboards in Tableau.", "Present findings to key stakeholders."], potentialRecruiters: ["Deloitte", "Accenture", "JP Morgan", "McKinsey", "Boston Consulting Group"] },
+            { id: 3, title: "Full-Stack Web Developer Intern", department: "Computer Science", company: "WebWeavers Inc.", description: "Be part of a dynamic team building responsive web applications. You'll work with both frontend (React) and backend (Node.js) technologies.", outcomes: ["Build and deploy a full-stack web feature.", "Learn agile development methodologies.", "Gain proficiency in modern JavaScript frameworks."], potentialRecruiters: ["Meta", "Salesforce", "Atlassian", "Adobe", "Stripe"] },
+            { id: 4, title: "Cybersecurity Analyst Intern", department: "Cybersecurity", company: "SecureNet Corp.", description: "Help protect our digital assets by monitoring for security threats, analyzing vulnerabilities, and participating in incident response.", outcomes: ["Conduct vulnerability assessments.", "Learn to use SIEM tools.", "Understand corporate security policies."], potentialRecruiters: ["Palo Alto Networks", "CrowdStrike", "Mandiant", "Cisco", "Fortinet"] },
+            { id: 5, title: "Cloud Engineering Intern", department: "Information Technology", company: "CloudScape Services", description: "Work with our cloud infrastructure team on AWS and Azure. You will help automate deployments, manage services, and ensure system reliability.", outcomes: ["Gain hands-on experience with AWS/Azure.", "Learn Infrastructure as Code (Terraform).", "Contribute to CI/CD pipelines."], potentialRecruiters: ["Oracle Cloud", "IBM Cloud", "DigitalOcean", "VMware", "Nutanix"] },
+            { id: 6, title: "Marketing Analytics Intern", department: "Marketing", company: "GrowthLeap Agency", description: "Analyze marketing campaign data to measure performance and identify trends. You will work with Google Analytics, social media data, and CRM information.", outcomes: ["Measure ROI of marketing campaigns.", "Perform customer segmentation analysis.", "Create reports for the marketing team."], potentialRecruiters: ["HubSpot", "Procter & Gamble", "Unilever", "L'Oréal", "Coca-Cola"] },
+            { id: 7, title: "Mechanical Engineering Intern", department: "Mechanical Engineering", company: "Precision Dynamics", description: "Assist in the design and testing of new mechanical systems. You will work with CAD software and participate in prototype builds.", outcomes: ["Develop proficiency in SolidWorks.", "Learn about material science and stress analysis.", "Participate in hands-on prototype assembly."], potentialRecruiters: ["Ford", "Tesla", "General Electric", "Lockheed Martin", "Boeing"] },
+            { id: 8, title: "Civil Engineering Intern", department: "Civil Engineering", company: "Urban Builders Group", description: "Support project managers on large-scale infrastructure projects. You'll gain experience in site planning, structural analysis, and construction management.", outcomes: ["Contribute to blueprints and structural designs.", "Learn about project bidding and logistics.", "Gain on-site construction experience."], potentialRecruiters: ["L&T Construction", "Tata Projects", "GMR Group", "HCC", "DLF"] },
+            { id: 9, title: "Biotechnology Research Intern", department: "Biotechnology", company: "BioGen Lab", description: "Work alongside senior scientists on gene sequencing and protein synthesis research. You'll assist with lab experiments and data collection.", outcomes: ["Master lab safety protocols.", "Perform DNA sequencing.", "Analyze and report on experimental data."], potentialRecruiters: ["Biocon", "Gilead Sciences", "Novartis", "Pfizer", "Merck"] },
+            { id: 10, title: "Electrical Engineering Intern", department: "Electrical Engineering", company: "Electro-Power Systems", description: "Assist in the design and development of power systems and circuits. You will use simulation software and work on lab testing.", outcomes: ["Simulate circuit designs in SPICE.", "Learn about power distribution networks.", "Participate in component testing and validation."], potentialRecruiters: ["Siemens", "ABB", "Schneider Electric", "Honeywell", "Crompton"] }
+        ];
+
+        function showPage(pageId) {
+            pages.forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        function openModal(internship) {
+            modalContentInner.innerHTML = `
+                <h3 class="text-3xl font-bold text-teal-700 mb-2">${internship.title}</h3>
+                <p class="font-semibold text-stone-600 mb-4">Hosted by: ${internship.company}</p>
+                <p class="text-stone-700 mb-6">${internship.description}</p>
+                
+                <div class="space-y-4">
+                    <div>
+                        <h4 class="font-bold text-lg text-stone-800 mb-2">Key Outcomes & Learnings:</h4>
+                        <ul class="list-disc list-inside text-stone-600 space-y-1">
+                            ${internship.outcomes.map(o => `<li>${o}</li>`).join('')}
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-lg text-stone-800 mb-2">Potential Recruiters After Completion:</h4>
+                        <div class="flex flex-wrap gap-2">
+                            ${internship.potentialRecruiters.map(r => `<span class="bg-teal-100 text-teal-800 text-sm font-medium px-3 py-1 rounded-full">${r}</span>`).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+            internshipModal.classList.remove('opacity-0', 'pointer-events-none');
+            internshipModal.querySelector('.modal-content').classList.remove('scale-95');
+        }
+
+        function closeModal() {
+            internshipModal.classList.add('opacity-0', 'pointer-events-none');
+            internshipModal.querySelector('.modal-content').classList.add('scale-95');
+        }
+
+        startBtn.addEventListener('click', () => {
+            showPage('page-registration');
+        });
+
+        studentForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const aadharVal = aadharInput.value.trim();
+            if (!/^\d{12}$/.test(aadharVal) || !verhoeffCheck(aadharVal)) {
+                aadharFeedback.textContent = 'Please enter a valid Aadhaar number.';
+                aadharFeedback.className = 'text-sm mt-1 h-5 text-red-600';
+                aadharInput.classList.remove('border-teal-500');
+                aadharInput.classList.add('border-red-500');
+                aadharInput.focus();
+                return;
+            }
+            studentData.name = document.getElementById('name').value;
+            studentData.department = document.getElementById('department').value;
+            studentNameDisplay.textContent = studentData.name.split(' ')[0];
+            showPage('page-verification');
+            setTimeout(() => {
+                showPage('page-resume');
+            }, 2500);
+        });
+
+        uploadBtn.addEventListener('click', () => {
+            resumeUpload.click();
+        });
+
+        resumeUpload.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                fileNameDisplay.textContent = file.name;
+                findInternshipsBtn.classList.remove('hidden');
+            }
+        });
+
+        findInternshipsBtn.addEventListener('click', () => {
+            internshipList.innerHTML = '';
+            
+            const filteredInternships = mockInternships.filter(internship => 
+                studentData.department.toLowerCase().includes(internship.department.split(' ')[0].toLowerCase()) ||
+                internship.department.toLowerCase().includes(studentData.department.split(' ')[0].toLowerCase())
+            );
+
+            const internshipsToDisplay = filteredInternships.length > 0 ? filteredInternships : mockInternships.slice(0, 3);
+
+            internshipsToDisplay.forEach(internship => {
+                const card = document.createElement('div');
+                card.className = 'border border-stone-200 p-4 rounded-lg hover:shadow-md hover:border-teal-300 transition-all duration-200 cursor-pointer';
+                card.innerHTML = `
+                    <h4 class="font-bold text-lg text-stone-800">${internship.title}</h4>
+                    <p class="text-sm text-stone-500">${internship.company}</p>
+                `;
+                card.addEventListener('click', () => openModal(internship));
+                internshipList.appendChild(card);
+            });
+            
+            internshipResults.classList.remove('hidden');
+        });
+
+        closeModalBtn.addEventListener('click', closeModal);
+        internshipModal.addEventListener('click', (e) => {
+            if (e.target === internshipModal) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

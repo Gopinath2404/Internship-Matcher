@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registration</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #44403c;
+        }
+    </style>
+</head>
+<body class="antialiased flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white p-10 rounded-2xl shadow-2xl border border-stone-200 w-full max-w-lg">
+        <h2 class="text-3xl font-extrabold text-center text-teal-700 mb-2 tracking-tight">Student Registration</h2>
+        <p class="text-center text-stone-500 mb-8">Enter your details to begin your journey.</p>
+        <form id="student-form" class="space-y-6">
+            <div>
+                <label for="name" class="block text-stone-700 font-medium mb-1">Full Name</label>
+                <input type="text" id="name" placeholder="Enter your full name" class="form-input" required autocomplete="name">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label for="age" class="block text-stone-700 font-medium mb-1">Age</label>
+                    <input type="number" id="age" placeholder="18" class="form-input" required min="16" max="100">
+                </div>
+                <div>
+                    <label for="grad-year" class="block text-stone-700 font-medium mb-1">Graduating Year</label>
+                    <input type="number" id="grad-year" placeholder="2026" class="form-input" required min="2023" max="2100">
+                </div>
+            </div>
+            <div>
+                <label for="email" class="block text-stone-700 font-medium mb-1">Email ID</label>
+                <input type="email" id="email" placeholder="you@example.com" class="form-input" required autocomplete="email">
+            </div>
+            <div>
+                <label for="college" class="block text-stone-700 font-medium mb-1">College / University</label>
+                <input type="text" id="college" placeholder="e.g., IIT Bombay" class="form-input" required>
+            </div>
+            <div>
+                <label for="department" class="block text-stone-700 font-medium mb-1">Department</label>
+                <input type="text" id="department" placeholder="e.g., Computer Science" class="form-input" required>
+            </div>
+            <div>
+                <label for="aadhar" class="block text-stone-700 font-medium mb-1">Aadhaar Number</label>
+                <input type="text" id="aadhar" placeholder="12-digit Aadhaar number" class="form-input" required maxlength="12" pattern="\d{12}">
+                <p id="aadhar-feedback" class="text-sm mt-1 h-5"></p>
+            </div>
+            <button type="submit" class="btn-primary !mt-8 text-lg">Submit & Verify Aadhaar</button>
+        </form>
+    </div>
+    <script>
+        // Verhoeff algorithm for Aadhaar validation
+        const verhoeffTableD = [
+            [0,1,2,3,4,5,6,7,8,9],
+            [1,2,3,4,0,6,7,8,9,5],
+            [2,3,4,0,1,7,8,9,5,6],
+            [3,4,0,1,2,8,9,5,6,7],
+            [4,0,1,2,3,9,5,6,7,8],
+            [5,9,8,7,6,0,4,3,2,1],
+            [6,5,9,8,7,1,0,4,3,2],
+            [7,6,5,9,8,2,1,0,4,3],
+            [8,7,6,5,9,3,2,1,0,4],
+            [9,8,7,6,5,4,3,2,1,0]
+        ];
+        const verhoeffTableP = [
+            [0,1,2,3,4,5,6,7,8,9],
+            [1,5,7,6,2,8,3,0,9,4],
+            [5,8,0,3,7,9,6,1,4,2],
+            [8,9,1,6,0,4,3,5,2,7],
+            [9,4,5,3,1,2,6,8,7,0],
+            [4,2,8,6,5,7,3,9,0,1],
+            [2,7,9,3,8,0,6,4,1,5],
+            [7,0,4,6,9,1,3,2,5,8]
+        ];
+        const verhoeffTableInv = [0,4,3,2,1,5,6,7,8,9];
+        function verhoeffCheck(num) {
+            let c = 0;
+            let myArray = num.split('').reverse().map(x=>parseInt(x,10));
+            for (let i = 0; i < myArray.length; i++) {
+                c = verhoeffTableD[c][verhoeffTableP[(i%8)][myArray[i]]];
+            }
+            return (c === 0);
+        }
+        // Real-time Aadhaar validation
+        const aadharInput = document.getElementById('aadhar');
+        const aadharFeedback = document.getElementById('aadhar-feedback');
+        aadharInput.addEventListener('input', function() {
+            const val = aadharInput.value.trim();
+            if (!/^\d{12}$/.test(val)) {
+                aadharFeedback.textContent = val.length === 12 ? 'Aadhaar must be 12 digits.' : '';
+                aadharFeedback.className = 'text-sm mt-1 h-5 text-red-600';
+                aadharInput.classList.remove('border-teal-500');
+                aadharInput.classList.add('border-red-500');
+                return;
+            }
+            if (!verhoeffCheck(val)) {
+                aadharFeedback.textContent = 'Invalid Aadhaar number (checksum failed).';
+                aadharFeedback.className = 'text-sm mt-1 h-5 text-red-600';
+                aadharInput.classList.remove('border-teal-500');
+                aadharInput.classList.add('border-red-500');
+            } else {
+                aadharFeedback.textContent = 'Aadhaar number is valid.';
+                aadharFeedback.className = 'text-sm mt-1 h-5 text-green-600';
+                aadharInput.classList.remove('border-red-500');
+                aadharInput.classList.add('border-teal-500');
+            }
+        });
+        // Prevent form submission if Aadhaar is invalid
+        document.getElementById('student-form').addEventListener('submit', function(e) {
+            const aadharVal = aadharInput.value.trim();
+            if (!/^\d{12}$/.test(aadharVal) || !verhoeffCheck(aadharVal)) {
+                aadharFeedback.textContent = 'Please enter a valid Aadhaar number.';
+                aadharFeedback.className = 'text-sm mt-1 h-5 text-red-600';
+                aadharInput.classList.remove('border-teal-500');
+                aadharInput.classList.add('border-red-500');
+                aadharInput.focus();
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
